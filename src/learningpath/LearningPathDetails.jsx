@@ -20,7 +20,6 @@ import {
 import { useIntl, FormattedDate } from '@edx/frontend-platform/i18n';
 import {
   useLearningPathDetail, useCoursesByIds, useEnrollLearningPath, useOrganizations,
-  useLearningPaths,
   useDeclineInvitation,
 } from './data/queries';
 import DataSharingAuthorizationModal from './DataSharingAuthorizationModal';
@@ -28,6 +27,7 @@ import { CoursesWithProgressList } from './progress';
 import { useScreenSize } from '../hooks/useScreenSize';
 import messages from './message';
 import { useToast } from '../hooks/useToast';
+import { getJoinBlockerMessage, JOIN_BLOCKER } from './joinBlocker';
 
 /**
  * Error codes returned in `code` by the catalog enrollment endpoint
@@ -37,10 +37,12 @@ import { useToast } from '../hooks/useToast';
 export const CATALOG_ENROLLMENT_API_ERROR = Object.freeze({
   USER_LIMIT_REACHED: 'user_limit_reached',
   CATALOG_UNAVAILABLE: 'catalog_unavailable',
+  INVITATION_REQUIRED: 'invitation_required',
 });
 
 const LearningPathDetailPage = () => {
-  const { formatMessage } = useIntl();
+  const intl = useIntl();
+  const { formatMessage } = intl;
   const { isMedium, isLarge } = useScreenSize();
   const { org, key: catalogId } = useParams();
   const navigate = useNavigate();
@@ -61,15 +63,15 @@ const LearningPathDetailPage = () => {
     return () => clearTimeout(id);
   }, []);
 
-  const { data: learningPaths, isLoading: loadingLearningPaths } = useLearningPaths();
-
-  const key = learningPaths?.find((lp) => lp.slug === catalogId)?.id;
-
+  // Opened by its link, not looked up in the user's list: a Link only catalog is not listed for
+  // users who are not its learners or invited, but it opens from its link.
   const {
     data: detail,
     isLoading: loadingDetail,
     error: detailError,
-  } = useLearningPathDetail(key);
+  } = useLearningPathDetail(org, catalogId);
+
+  const key = detail?.id;
 
   useEffect(() => {
     if (detail && activeTab === null) {
@@ -126,6 +128,9 @@ const LearningPathDetailPage = () => {
             case CATALOG_ENROLLMENT_API_ERROR.CATALOG_UNAVAILABLE:
               showToast(formatMessage(messages.catalogUnavailable));
               break;
+            case CATALOG_ENROLLMENT_API_ERROR.INVITATION_REQUIRED:
+              showToast(formatMessage(messages.joinInvitationRequired));
+              break;
             default:
               showToast(formatMessage(messages.genericErrorAction));
           }
@@ -164,11 +169,18 @@ const LearningPathDetailPage = () => {
     setIsModalOpen(true);
   };
   const status = (localStatus || detail?.status || 'self enrollment').toLowerCase();
-  const isEnrolledInLearningPath = status === 'accepted';
+  const isEnrolledInLearningPath = status === 'accepted' || detail?.joinBlocker === JOIN_BLOCKER.ALREADY_JOINED;
+  // `status` only tells whether there is an invitation: whether the catalog can be joined comes from the server.
+  const canJoin = !isEnrolledInLearningPath && detail?.canJoin === true;
+  const isDetailLoaded = !!detail;
   const openParam = queryParams.get('open');
 
   useEffect(() => {
-    const shouldOpenModal = openParam === 'true' && !isEnrolledInLearningPath;
+    if (!isDetailLoaded) {
+      // Wait for the catalog: whether it can be joined comes with it.
+      return;
+    }
+    const shouldOpenModal = openParam === 'true' && canJoin;
 
     if (shouldOpenModal) {
       setIsModalOpen(true);
@@ -181,7 +193,7 @@ const LearningPathDetailPage = () => {
     params.delete('open');
     setQueryParams(params, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openParam, isEnrolledInLearningPath]);
+  }, [openParam, isEnrolledInLearningPath, canJoin, isDetailLoaded]);
 
   // TODO: Retrieve this from the backend.
   const { data: organizations = {} } = useOrganizations();
@@ -195,7 +207,7 @@ const LearningPathDetailPage = () => {
   );
 
   let statusVariant = 'pending';
-  let statusAltText = formatMessage(messages.selfEnrollment);
+  let statusAltText = canJoin ? formatMessage(messages.selfEnrollment) : null;
 
   switch (status) {
     case 'sent':
@@ -211,16 +223,20 @@ const LearningPathDetailPage = () => {
   }
 
   let content;
-  if (loadingDetail || loadingCourses || loadingLearningPaths) {
+  if (loadingDetail || loadingCourses) {
     content = (
       <div className="d-flex justify-content-center align-items-center vh-100">
         <Spinner animation="border" variant="primary" />
       </div>
     );
   } else if (detailError || !detail) {
+    // The same 404 for a missing catalog and for an Invitation only one the user cannot open.
+    const isNotFound = detailError?.response?.status === 404;
     content = (
       <div className="p-4">
-        <p className="text-center">{formatMessage(messages.failedToLoadDetail)}</p>
+        <p className="text-center">
+          {formatMessage(isNotFound ? messages.catalogNotFound : messages.failedToLoadDetail)}
+        </p>
         <Link to="/">
           <Stack direction="horizontal">
             <Icon src={ChevronLeft} />
@@ -236,6 +252,8 @@ const LearningPathDetailPage = () => {
       availableEndDate,
       userLimit,
     } = detail;
+
+    const joinBlockerMessage = isEnrolledInLearningPath ? null : getJoinBlockerMessage(intl, detail);
 
     const detailSection = (
       <div className="hero px-4 px-md-6 py-4 bg-light-200">
@@ -293,7 +311,7 @@ const LearningPathDetailPage = () => {
                 </div>
               </Card.Section>
 
-              {status !== 'accepted' && (
+              {canJoin && (
               <div className="mt-3 mt-lg-0 d-flex w-100 w-lg-auto justify-content-stretch justify-content-lg-end">
                 <Button
                   size="md"
@@ -309,6 +327,9 @@ const LearningPathDetailPage = () => {
                   <Icon src={Check} className="ml-2" />
                 </Button>
               </div>
+              )}
+              {joinBlockerMessage && (
+                <p className="join-blocker mt-3 mt-lg-0 mb-0 align-self-lg-center">{joinBlockerMessage}</p>
               )}
             </Stack>
 

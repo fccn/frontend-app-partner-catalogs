@@ -10,9 +10,18 @@ export async function fetchLearningPaths() {
   return camelCaseObject(data);
 }
 
-export async function fetchLearningPathDetail(key) {
+/**
+ * Opens a catalog by its Learning Paths link (`/learning-paths/<org>/catalog/<slug>`).
+ *
+ * A Link only catalog is not in `fetchLearningPaths()` for users who are not its learners or invited,
+ * so the link must not be resolved from that list. A catalog the user cannot open (missing, or
+ * Invitation only without an invitation) answers 404, whatever the reason.
+ */
+export async function fetchLearningPathByLink(org, slug) {
   const client = getAuthenticatedHttpClient();
-  const response = await client.get(`${getConfig().LMS_BASE_URL}/partner_catalog/api/v1/catalogs/${key}/`);
+  const response = await client.get(
+    `${getConfig().LMS_BASE_URL}/partner_catalog/api/v1/catalogs/by-link/${encodeURIComponent(org)}/${encodeURIComponent(slug)}/`,
+  );
   return camelCaseObject(response.data);
 }
 

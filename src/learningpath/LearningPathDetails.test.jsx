@@ -8,11 +8,13 @@ import { useDeclineInvitation, useEnrollLearningPath } from './data/queries';
 import LearningPathDetailPage from './LearningPathDetails';
 
 jest.mock('./data/queries', () => ({
-  useLearningPaths: () => ({ data: [{ id: 'catalog-1', slug: 'catalog-slug' }], isLoading: false }),
   useLearningPathDetail: () => ({
     data: {
+      id: 'catalog-1',
       name: 'Catalog 1',
       status: 'sent',
+      canJoin: true,
+      joinBlocker: null,
       enrollmentDate: null,
       partner: { name: 'Partner 1' },
       steps: [],
@@ -58,6 +60,7 @@ describe('LearningPathDetailPage enrollment errors', () => {
   it.each([
     ['user_limit_reached', 'This catalog has no seats available at the moment. Contact your training manager to request access.'],
     ['catalog_unavailable', 'This catalog is not currently available. It can only be accessed within its configured availability period.'],
+    ['invitation_required', 'An invitation is needed to join this catalog.'],
     ['catalog_enrollment_error', 'We could not perform this action. Please try again later.'],
   ])('shows the translated message for %s when joining the catalog fails', async (code, message) => {
     mockEnroll.mockImplementation((_id, { onError }) => onError({ response: { data: { code, detail: 'Untranslated backend text' } } }));

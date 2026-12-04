@@ -21,6 +21,31 @@ const messages = defineMessages({
   apply: { id: 'learningpath.filter.apply', defaultMessage: 'Apply' },
 
   failedToLoadDetail: { id: 'learningpath.detail.failed_to_load', defaultMessage: 'Failed to load detail' },
+  catalogNotFound: {
+    id: 'learningpath.detail.catalog_not_found',
+    defaultMessage: 'This catalog does not exist, or you need an invitation to open it.',
+    description: 'Shown on a catalog link that the user cannot open: the catalog does not exist, or it is only for invited users. The two cases are not told apart on purpose',
+  },
+  joinInvitationRequired: {
+    id: 'learningpath.join.invitation_required',
+    defaultMessage: 'An invitation is needed to join this catalog.',
+    description: 'Shown on a catalog card and page, instead of the join button, when the user can see the catalog but can only join it with an invitation',
+  },
+  joinNotStarted: {
+    id: 'learningpath.join.not_started',
+    defaultMessage: 'You can join this catalog from {date}.',
+    description: 'Shown on a catalog card and page, instead of the join button, before the catalog availability period starts. {date} is its start date',
+  },
+  joinEnded: {
+    id: 'learningpath.join.ended',
+    defaultMessage: 'This catalog ended on {date}.',
+    description: 'Shown on a catalog card and page, instead of the join button, after the catalog availability period ended. {date} is its end date',
+  },
+  joinUnavailable: {
+    id: 'learningpath.join.unavailable',
+    defaultMessage: 'You cannot join this catalog at the moment.',
+    description: 'Shown on a catalog card and page, instead of the join button, when the catalog cannot be joined for a reason without a more specific message',
+  },
   backToMyCatalogs: { id: 'learningpath.detail.back_to_my_catalogs', defaultMessage: 'Back to My Catalogs' },
   learningPathLabel: { id: 'learningpath.detail.learning_path_label', defaultMessage: 'Learning Path:' },
   enrolling: { id: 'learningpath.detail.enrolling', defaultMessage: 'Enrolling...' },
