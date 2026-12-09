@@ -11,7 +11,9 @@ import {
 // Query keys
 export const QUERY_KEYS = {
   ALL_LEARNING_PATHS: ['learningPaths'],
-  LEARNING_PATH_DETAIL: (key) => ['learningPath', key],
+  // A catalog page is identified by its link (`/<org>/catalog/<slug>`), not by the catalog id.
+  ALL_LEARNING_PATH_DETAILS: ['learningPath'],
+  LEARNING_PATH_DETAIL: (org, slug) => ['learningPath', org, slug],
   LEARNING_PATH_PROGRESS: (key) => ['learningPathProgress', key],
   LEARNER_DASHBOARD: ['learnerDashboard'],
   COURSE_DETAILS: (courseId) => ['course', courseId],
@@ -96,25 +98,31 @@ export const useLearningPaths = () => {
   });
 };
 
-export const useLearningPathDetail = (key) => useQuery({
-  queryKey: QUERY_KEYS.LEARNING_PATH_DETAIL(key),
-  queryFn: () => api.fetchLearningPathDetail(key),
-  enabled: !!key,
+// A 404 means the user cannot open the catalog (or it does not exist): asking again does not change it.
+// Other errors are retried once, as the app's query client does by default.
+const retryUnlessNotFound = (failureCount, error) => error?.response?.status !== 404 && failureCount < 1;
+
+export const useLearningPathDetail = (org, slug) => useQuery({
+  queryKey: QUERY_KEYS.LEARNING_PATH_DETAIL(org, slug),
+  queryFn: () => api.fetchLearningPathByLink(org, slug),
+  enabled: !!org && !!slug,
+  retry: retryUnlessNotFound,
 });
 
 // Hook for prefetching learning path details and all related data
 export const usePrefetchLearningPathDetail = () => {
   const queryClient = useQueryClient();
 
-  return (key) => {
-    if (!key) {
+  return (org, slug) => {
+    if (!org || !slug) {
       return;
     }
 
     queryClient.fetchQuery({
-      queryKey: QUERY_KEYS.LEARNING_PATH_DETAIL(key),
-      queryFn: () => api.fetchLearningPathDetail(key),
+      queryKey: QUERY_KEYS.LEARNING_PATH_DETAIL(org, slug),
+      queryFn: () => api.fetchLearningPathByLink(org, slug),
       staleTime: STALE_TIMES.LEARNING_PATH_DETAIL,
+      retry: retryUnlessNotFound,
     })
       .then(learningPathData => {
         if (!learningPathData?.steps || learningPathData.steps.length === 0) {
@@ -325,20 +333,11 @@ export const useEnrollLearningPath = () => {
 
   return useMutation({
     mutationFn: api.enrollInLearningPath,
+    // Whether the catalog can (still) be joined comes from the server: refresh it after any attempt.
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.ALL_LEARNING_PATH_DETAILS });
+    },
     onSuccess: (_, learningPathId) => {
-      queryClient.setQueryData(
-        QUERY_KEYS.LEARNING_PATH_DETAIL(learningPathId),
-        (oldData) => {
-          if (oldData) {
-            return {
-              ...oldData,
-              enrollmentDate: Date.now(),
-            };
-          }
-          return oldData;
-        },
-      );
-
       queryClient.setQueryData(
         QUERY_KEYS.ALL_LEARNING_PATHS,
         (oldData) => {
@@ -348,6 +347,8 @@ export const useEnrollLearningPath = () => {
             : path));
         },
       );
+      // A Link only catalog joined from its link is not in the cached list yet.
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.ALL_LEARNING_PATHS });
     },
   });
 };
@@ -357,10 +358,9 @@ export const useDeclineInvitation = () => {
 
   return useMutation({
     mutationFn: api.declineInvitation,
-    onSuccess: (_, learningPathId) => {
-      queryClient.invalidateQueries(
-        QUERY_KEYS.LEARNING_PATH_DETAIL(learningPathId),
-      );
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.ALL_LEARNING_PATHS });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.ALL_LEARNING_PATH_DETAILS });
     },
   });
 };

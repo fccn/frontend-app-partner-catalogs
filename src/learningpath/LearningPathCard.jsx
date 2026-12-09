@@ -18,6 +18,7 @@ import { useIntl } from '@edx/frontend-platform/i18n';
 import { usePrefetchLearningPathDetail } from './data/queries';
 import messages from './message';
 import { useScreenSize } from '../hooks/useScreenSize';
+import { getJoinBlockerMessage } from './joinBlocker';
 
 const statusActions = {
   pending: ['pending'],
@@ -47,9 +48,9 @@ const cardButtons = {
 };
 
 const LearningPathCard = ({ learningPath, showFilters = false }) => {
-  const { formatMessage, formatDate } = useIntl();
+  const intl = useIntl();
+  const { formatMessage, formatDate } = intl;
   const {
-    id,
     image,
     displayName,
     subtitle,
@@ -61,6 +62,7 @@ const LearningPathCard = ({ learningPath, showFilters = false }) => {
     partner,
     isManager,
     slug: learningPathSlug,
+    canJoin,
   } = learningPath;
 
   const learningPathStatus = status?.toLowerCase();
@@ -70,10 +72,11 @@ const LearningPathCard = ({ learningPath, showFilters = false }) => {
     : 'horizontal';
 
   const prefetchLearningPathDetail = usePrefetchLearningPathDetail();
-  const handleMouseEnter = () => prefetchLearningPathDetail(id);
+  const handleMouseEnter = () => prefetchLearningPathDetail(partner?.slug, learningPathSlug);
 
   let statusVariant = 'pending';
-  let statusAltText = formatMessage(messages.selfEnrollment);
+  // Without an invitation, a catalog that cannot be joined is not a self-enrollment one.
+  let statusAltText = canJoin ? formatMessage(messages.selfEnrollment) : null;
 
   switch (learningPathStatus) {
     case 'sent':
@@ -125,6 +128,10 @@ const LearningPathCard = ({ learningPath, showFilters = false }) => {
     }
   }
 
+  const joinBlockerMessage = learningPathStatus === 'accepted' ? null : getJoinBlockerMessage(intl, learningPath);
+  // Do not offer to accept an invitation that cannot be accepted now: link to the catalog page instead.
+  const actionsStatus = learningPathStatus === 'sent' && !canJoin ? 'pending' : statusVariant;
+
   const subtitleLine = subtitle && duration
     ? `${subtitle} • ${duration} days`
     : subtitle || duration || '';
@@ -171,9 +178,9 @@ const LearningPathCard = ({ learningPath, showFilters = false }) => {
             </div>
 
             <div className="d-flex flex-wrap gap-2 mb-2">
-              {!!statusVariant && (
+              {!!statusVariant && !!statusAltText && (
                 <Chip className={`status-chip status-${statusVariant}`}>
-                  {statusAltText ?? status.toUpperCase()}
+                  {statusAltText}
                 </Chip>
               )}
             </div>
@@ -202,6 +209,10 @@ const LearningPathCard = ({ learningPath, showFilters = false }) => {
                 </Chip>
               )}
             </div>
+
+            {joinBlockerMessage && (
+              <p className="join-blocker small text-muted mt-2 mb-0">{joinBlockerMessage}</p>
+            )}
           </div>
 
           {/* Right section (actions) */}
@@ -226,7 +237,7 @@ const LearningPathCard = ({ learningPath, showFilters = false }) => {
                 </Button>
               </Link>
             )}
-            {statusActions[statusVariant].map((s) => (
+            {statusActions[actionsStatus].map((s) => (
               <Link key={s} to={`${learningPathUrl}${cardButtons[s].query || ''}`}>
                 <Button
                   variant="outline-dark"
@@ -267,6 +278,10 @@ LearningPathCard.propTypes = {
     }).isRequired,
     isManager: PropTypes.bool,
     slug: PropTypes.string,
+    canJoin: PropTypes.bool,
+    joinBlocker: PropTypes.string,
+    availableStartDate: PropTypes.string,
+    availableEndDate: PropTypes.string,
   }).isRequired,
   showFilters: PropTypes.bool,
 };

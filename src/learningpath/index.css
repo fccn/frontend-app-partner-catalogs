@@ -765,3 +765,8 @@
     }
   }
 }
+
+/* Keep the reason a catalog cannot be joined from widening the title side of the card. */
+.lp-card .join-blocker {
+  max-width: 32rem;
+}
