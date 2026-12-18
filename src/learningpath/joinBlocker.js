@@ -13,6 +13,8 @@ export const JOIN_BLOCKER = Object.freeze({
   NOT_STARTED: 'not_started',
   ENDED: 'ended',
   INVITATION_REQUIRED: 'invitation_required',
+  EMAIL_DOMAIN_NOT_ALLOWED: 'email_domain_not_allowed',
+  ACCOUNT_NOT_ACTIVATED: 'account_not_activated',
   USER_LIMIT_REACHED: 'user_limit_reached',
 });
 
@@ -38,6 +40,10 @@ export const getJoinBlockerMessage = (
   switch (joinBlocker) {
     case JOIN_BLOCKER.INVITATION_REQUIRED:
       return formatMessage(messages.joinInvitationRequired);
+    case JOIN_BLOCKER.EMAIL_DOMAIN_NOT_ALLOWED:
+      return formatMessage(messages.joinEmailDomainNotAllowed);
+    case JOIN_BLOCKER.ACCOUNT_NOT_ACTIVATED:
+      return formatMessage(messages.joinAccountNotActivated);
     case JOIN_BLOCKER.USER_LIMIT_REACHED:
       return formatMessage(messages.userLimitReached);
     case JOIN_BLOCKER.NOT_STARTED:

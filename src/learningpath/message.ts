@@ -46,6 +46,16 @@ const messages = defineMessages({
     defaultMessage: 'You cannot join this catalog at the moment.',
     description: 'Shown on a catalog card and page, instead of the join button, when the catalog cannot be joined for a reason without a more specific message',
   },
+  joinEmailDomainNotAllowed: {
+    id: 'learningpath.join.email_domain_not_allowed',
+    defaultMessage: 'This catalog only accepts email addresses from certain domains, and yours is not one of them. Contact your training manager to request an invitation.',
+    description: 'Shown on a catalog card and page, instead of the join button, when the catalog can only be joined without an invitation by users with an email address from its allowed domains, and the user\'s address is from another domain',
+  },
+  joinAccountNotActivated: {
+    id: 'learningpath.join.account_not_activated',
+    defaultMessage: 'Activate your account to join this catalog: use the link in the activation email we sent you.',
+    description: 'Shown on a catalog card and page, instead of the join button, when the catalog limits joining to some email domains and the user, whose email is from one of them, has not activated their account yet (the activation email confirms the address)',
+  },
   backToMyCatalogs: { id: 'learningpath.detail.back_to_my_catalogs', defaultMessage: 'Back to My Catalogs' },
   learningPathLabel: { id: 'learningpath.detail.learning_path_label', defaultMessage: 'Learning Path:' },
   enrolling: { id: 'learningpath.detail.enrolling', defaultMessage: 'Enrolling...' },

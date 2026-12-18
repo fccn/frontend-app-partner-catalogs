@@ -31,6 +31,8 @@ const ENROLL_URL = `${API}/catalogs/6f1c5d0e-catalog/enroll/`;
 
 const MESSAGES = {
   invitationRequired: 'An invitation is needed to join this catalog.',
+  emailDomainNotAllowed: 'This catalog only accepts email addresses from certain domains, and yours is not one of them. Contact your training manager to request an invitation.',
+  accountNotActivated: 'Activate your account to join this catalog: use the link in the activation email we sent you.',
   userLimitReached: 'This catalog has no seats available at the moment. Contact your training manager to request access.',
   unavailable: 'You cannot join this catalog at the moment.',
   notFound: 'This catalog does not exist, or you need an invitation to open it.',
@@ -159,6 +161,8 @@ describe('LearningPathDetailPage opened by its link', () => {
 describe('LearningPathDetailPage when the catalog cannot be joined', () => {
   it.each([
     ['invitation_required', null, MESSAGES.invitationRequired],
+    ['email_domain_not_allowed', null, MESSAGES.emailDomainNotAllowed],
+    ['account_not_activated', null, MESSAGES.accountNotActivated],
     ['not_started', null, 'You can join this catalog from Feb 1, 2027.'],
     ['ended', null, 'This catalog ended on Oct 15, 2026.'],
     ['user_limit_reached', null, MESSAGES.userLimitReached],
