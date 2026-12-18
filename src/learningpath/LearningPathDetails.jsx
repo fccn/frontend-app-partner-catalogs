@@ -38,6 +38,8 @@ export const CATALOG_ENROLLMENT_API_ERROR = Object.freeze({
   USER_LIMIT_REACHED: 'user_limit_reached',
   CATALOG_UNAVAILABLE: 'catalog_unavailable',
   INVITATION_REQUIRED: 'invitation_required',
+  EMAIL_DOMAIN_NOT_ALLOWED: 'email_domain_not_allowed',
+  ACCOUNT_NOT_ACTIVATED: 'account_not_activated',
 });
 
 const LearningPathDetailPage = () => {
@@ -130,6 +132,12 @@ const LearningPathDetailPage = () => {
               break;
             case CATALOG_ENROLLMENT_API_ERROR.INVITATION_REQUIRED:
               showToast(formatMessage(messages.joinInvitationRequired));
+              break;
+            case CATALOG_ENROLLMENT_API_ERROR.EMAIL_DOMAIN_NOT_ALLOWED:
+              showToast(formatMessage(messages.joinEmailDomainNotAllowed));
+              break;
+            case CATALOG_ENROLLMENT_API_ERROR.ACCOUNT_NOT_ACTIVATED:
+              showToast(formatMessage(messages.joinAccountNotActivated));
               break;
             default:
               showToast(formatMessage(messages.genericErrorAction));

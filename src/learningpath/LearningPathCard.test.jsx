@@ -63,6 +63,8 @@ describe('LearningPathCard', () => {
 
   it.each([
     ['invitation_required', null, 'An invitation is needed to join this catalog.'],
+    ['email_domain_not_allowed', null, 'This catalog only accepts email addresses from certain domains, and yours is not one of them. Contact your training manager to request an invitation.'],
+    ['account_not_activated', null, 'Activate your account to join this catalog: use the link in the activation email we sent you.'],
     ['not_started', null, 'You can join this catalog from Feb 1, 2027.'],
     ['ended', null, 'This catalog ended on Oct 15, 2026.'],
     ['user_limit_reached', null, 'This catalog has no seats available at the moment. Contact your training manager to request access.'],

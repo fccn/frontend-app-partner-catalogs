@@ -61,6 +61,8 @@ describe('LearningPathDetailPage enrollment errors', () => {
     ['user_limit_reached', 'This catalog has no seats available at the moment. Contact your training manager to request access.'],
     ['catalog_unavailable', 'This catalog is not currently available. It can only be accessed within its configured availability period.'],
     ['invitation_required', 'An invitation is needed to join this catalog.'],
+    ['email_domain_not_allowed', 'This catalog only accepts email addresses from certain domains, and yours is not one of them. Contact your training manager to request an invitation.'],
+    ['account_not_activated', 'Activate your account to join this catalog: use the link in the activation email we sent you.'],
     ['catalog_enrollment_error', 'We could not perform this action. Please try again later.'],
   ])('shows the translated message for %s when joining the catalog fails', async (code, message) => {
     mockEnroll.mockImplementation((_id, { onError }) => onError({ response: { data: { code, detail: 'Untranslated backend text' } } }));
